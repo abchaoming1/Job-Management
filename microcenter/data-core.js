@@ -1,9 +1,9 @@
 (function (root) {
   "use strict";
   const SOURCE = {
-    sheetId: "1EOU7HhL5MXJRx6fFAtRk_kKxCL78oFHpvCEOnhtqsZI",
-    gid: "559434467",
-    sheetName: "渠道数据总表",
+    sheetId: "1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs",
+    gid: "0",
+    sheetName: "Sheet1",
     channel: "MC",
   };
   SOURCE.url = `https://docs.google.com/spreadsheets/d/${SOURCE.sheetId}/edit?gid=${SOURCE.gid}#gid=${SOURCE.gid}`;

@@ -40,7 +40,12 @@ test('annual and partial comparisons match the exact months and reject absent pr
 });
 test('source snapshot reconciles to independently audited XLSX totals', () => {
   const context={window:{}}; vm.runInNewContext(fs.readFileSync(require.resolve('../microcenter/data.js'),'utf8'),context);
+  const source=context.window.MC_DATA.source;
+  for (const key of ['sheetId','gid','sheetName','channel']) assert.equal(source[key],MC.SOURCE[key]);
+  assert.equal(MC.SOURCE.url,'https://docs.google.com/spreadsheets/d/1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs/edit?gid=0#gid=0');
+  assert.equal(MC.SOURCE.sheetName,'Sheet1');
   const records=context.window.MC_DATA.records;
+  assert.deepEqual([records[0].sourceRow,records.at(-1).sourceRow],[2,740]);
   assert.equal(records.length,739); assert.ok(records.every(r=>r.channel==='MC'));
   const expected = {2024:[3411,309762.67],2025:[8605,876421.1339939003],2026:[5100,537064.1456496989]};
   for(const [year,[qty,rev]] of Object.entries(expected)) {

@@ -15,8 +15,8 @@ from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from posixpath import normpath
 
-SHEET_NAME = "渠道数据总表"
-SHEET_ID = "1EOU7HhL5MXJRx6fFAtRk_kKxCL78oFHpvCEOnhtqsZI"
+SHEET_NAME = "Sheet1"
+SHEET_ID = "1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs"
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
@@ -78,7 +78,7 @@ def main():
     records = extract(source)
     # Rerunning a saved export must not claim it is a fresh download.
     fetched_at = datetime.fromtimestamp(source.stat().st_mtime, timezone.utc).isoformat()
-    payload = {"schema": 2, "source": {"sheetId": SHEET_ID, "gid": "559434467", "sheetName": SHEET_NAME, "channel": "MC"}, "fetchedAt": fetched_at, "records": records}
+    payload = {"schema": 2, "source": {"sheetId": SHEET_ID, "gid": "0", "sheetName": SHEET_NAME, "channel": "MC"}, "fetchedAt": fetched_at, "records": records}
     if len(sys.argv) > 2:
         Path(sys.argv[2]).write_text("window.MC_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     yearly, monthly = defaultdict(lambda: [0, 0, 0]), defaultdict(lambda: [0, 0, 0])

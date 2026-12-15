@@ -8,6 +8,8 @@
   const share = v => v === null || !Number.isFinite(v) ? "—" : `${num(v * 100, 1)}%`;
   const delta = v => `<span class="${v === null ? "neutral" : v >= 0 ? "positive" : "negative"}">${pct(v)}</span>`;
   const CACHE_KEY = "mc-workbook-snapshot-v2";
+  const SYNC_INTERVAL_MS = 60 * 60 * 1000;
+  let nextSyncAt = 0, syncTimer;
   const CURRENT_YEAR = new Date().getFullYear();
   const state = { year: CURRENT_YEAR, month: null, priorMonth: null, level: "sku", metric: "qty", sku: null, monthSearch: "", matrixSearch: "", snapshot: null, sourceKind: "cached", syncing: false };
   let records = [], years = [], summaryExport = [];
@@ -204,7 +206,7 @@
     if ($("rawDetails").open) renderRaw();
   }
   function renderRaw() {
-    $("rawBody").innerHTML = rows().map(r => `<tr data-source-row="${r.sourceRow}" data-qty="${r.qty ?? ""}" data-revenue="${r.revenue ?? ""}"><td><a class="source-row-link" href="${MC.SOURCE.url}&range=A${r.sourceRow}:H${r.sourceRow}" target="_blank" rel="noopener noreferrer">${r.sourceRow} ↗</a></td><td>${r.year}</td><td>${r.month}</td><td>MC</td><td>${esc(r.sku)}</td><td>${esc(r.model || "—")}</td><td>${num(r.qty)}</td><td title="底层数值 ${r.revenue ?? "空缺"}">${money(r.revenue, 6)}</td></tr>`).join("");
+    $("rawBody").innerHTML = rows().map(r => `<tr data-source-row="${r.sourceRow}" data-qty="${r.qty ?? ""}" data-revenue="${r.revenue ?? ""}"><td><a class="source-row-link" href="${MC.SOURCE.url}&range=A${r.sourceRow}:H${r.sourceRow}" target="_blank" rel="noopener noreferrer">${r.sourceRow} ↗</a></td><td>${r.year}</td><td>${r.month}</td><td>MC</td><td>${esc(r.sku)}</td><td>${esc(r.model?.startsWith("#") ? `${r.baseSku}（SKU 前缀）` : r.model || "—")}</td><td>${num(r.qty)}</td><td title="底层数值 ${r.revenue ?? "空缺"}">${money(r.revenue, 6)}</td></tr>`).join("");
   }
 
   function selectProducts() {
@@ -259,7 +261,18 @@
       $("syncError").hidden = false;
       $("syncError").textContent = `本次未取得在线数据。${error.name === "AbortError" ? "连接原表超时。" : error.message} ${records.length ? "下方保留标注时间的最近快照，可点击“刷新在线数据”重试。" : "请稍后重试。"}`;
       if (records.length) renderSource();
-    } finally { state.syncing = false; $("refreshData").disabled = false; $("refreshData").textContent = "刷新在线数据"; }
+    } finally {
+      state.syncing = false; $("refreshData").disabled = false; $("refreshData").textContent = "刷新在线数据";
+      nextSyncAt = Date.now() + SYNC_INTERVAL_MS;
+      scheduleSync();
+    }
+  }
+  function scheduleSync() {
+    clearTimeout(syncTimer);
+    if (document.hidden || state.syncing) return;
+    const delay = nextSyncAt - Date.now();
+    if (delay <= 0) sync();
+    else syncTimer = setTimeout(scheduleSync, delay);
   }
 
   $("sourceLink").href = MC.SOURCE.url;
@@ -297,6 +310,5 @@
   const snapshots = [cached, window.MC_DATA].filter(validSnapshot).sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt));
   if (snapshots.length) { applySnapshot(snapshots[0], "cached"); $("sourceSummary").textContent = `当前快照 ${stamp(snapshots[0].fetchedAt)} · 正在核对在线原表`; }
   sync();
-  setInterval(() => { if (!document.hidden) sync(); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - Date.parse(state.snapshot?.fetchedAt || 0) >= 5 * 60 * 1000) sync(); });
+  document.addEventListener("visibilitychange", scheduleSync);
 })();

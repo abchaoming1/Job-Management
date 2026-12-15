@@ -10,10 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=20260910-3" />
   <script defer src="./vendor/jszip.min.js"></script>
-  <script defer src="./data-core.js?v=20260910-1"></script>
+  <script defer src="./data-core.js?v=20261215-1"></script>
   <script defer src="./data-source.js?v=20260910-1"></script>
-  <script defer src="./data.js?v=20260910-1"></script>
-  <script defer src="./app.js?v=20260910-3"></script>
+  <script defer src="./data.js?v=20261215-1"></script>
+  <script defer src="./app.js?v=20261215-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#activeChannelSection">跳到销售概览</a>
@@ -40,7 +40,7 @@
         <div><p class="eyebrow">MICRO CENTER SALES DASHBOARD</p><h1>Micro Center 渠道销售分析</h1><p class="muted">今年累计 · 月度变化 · SKU 表现，上年全年独立对比</p></div>
         <div class="header-actions"><button type="button" id="refreshData" class="primary">刷新在线数据</button><a class="button" id="sourceLink" target="_blank" rel="noopener noreferrer">打开原表 ↗</a></div>
       </header>
-      <div class="sync-strip" aria-live="polite"><span class="status loading" id="sourceStatus">正在同步原表</span><span id="sourceSummary">正在读取 Micro Center 数据…</span><span class="sync-frequency">页面打开时每 5 分钟同步</span></div>
+      <div class="sync-strip" aria-live="polite"><span class="status loading" id="sourceStatus">正在同步原表</span><span id="sourceSummary">正在读取 Micro Center 数据…</span><span class="sync-frequency">页面可见时每 60 分钟同步</span></div>
       <p id="syncError" class="error-note" role="status" hidden></p>
       <noscript><p class="error-note">请启用 JavaScript 以读取销售看板。</p></noscript>
 

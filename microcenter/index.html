@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20260910-3" />
+  <link rel="stylesheet" href="./styles.css?v=20261215-2" />
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./data-core.js?v=20261215-1"></script>
   <script defer src="./data-source.js?v=20260910-1"></script>
   <script defer src="./data.js?v=20261215-1"></script>
-  <script defer src="./app.js?v=20261215-1"></script>
+  <script defer src="./app.js?v=20261215-2"></script>
+  <script defer src="./operations.js?v=20261215-3"></script>
 </head>
 <body>
   <a class="skip-link" href="#activeChannelSection">跳到销售概览</a>
@@ -31,6 +32,12 @@
         <a class="nav-link" href="#skuSummarySection"><span>06</span>SKU 年度汇总</a>
         <a class="nav-link" href="#previousYearSection"><span>07</span>上年对比</a>
         <a class="nav-link" href="#sourceSection"><span>08</span>数据来源与核对</a>
+      </nav>
+      <nav aria-label="渠道运营">
+        <p class="nav-label">渠道运营</p>
+        <a class="nav-link" href="#promoSection"><span>09</span>促销日历</a>
+        <a class="nav-link" href="#popSection"><span>10</span>POP 动作</a>
+        <a class="nav-link" href="#marketingSection"><span>11</span>市场活动</a>
       </nav>
       <div class="nav-footer"><span class="eyebrow" id="navPeriodLabel">CURRENT YEAR</span><strong id="navYear">—</strong><p>今年表现为主，上年独立对比<br />向下追溯每个月、每个 SKU</p><a href="../">← 返回工作台</a></div>
     </aside>
@@ -94,7 +101,58 @@
         <div class="section-head"><div><p class="eyebrow">08 / SOURCE & RECONCILIATION</p><h2>数据来源与核对</h2><p>仅汇总原表渠道字段为 MC 的明细。同一 SKU 在同月的多行记录逐行累加。</p></div></div>
         <article class="panel"><dl class="source-grid" id="auditGrid"></dl><div id="coverageGrid" class="coverage-grid"></div><p class="table-note">营收使用原表 REV 的底层数值，不按显示值预先取整。同比按两年相同月份计算；上年无基数时显示 —。基础 SKU 使用完整 SKU 的首段，例如 S821-MN-BK-US → S821。</p><details id="rawDetails"><summary>查看所选年份原表明细 <span id="rawCount"></span></summary><div class="table-wrap raw-wrap"><table><caption class="sr-only">原表 MC 逐行明细</caption><thead><tr><th>原表行号</th><th>年份</th><th>月份</th><th>渠道</th><th>SKU</th><th>原表 Model</th><th>QTY</th><th>REV</th></tr></thead><tbody id="rawBody"></tbody></table></div></details></article>
       </section>
-      <footer><span>SHOKZ / MICRO CENTER</span><span>今年 · 月度 · SKU · 上年对比</span><a href="#activeChannelSection">回到销售概览 ↑</a></footer>
+      <section id="promoSection" class="section ops">
+        <div class="section-head">
+          <div><p class="eyebrow">09 / PROMOTION CALENDAR</p><h2>促销日历</h2><p>按月查看促销档期、参与 SKU 和优惠方案。记录仅保存在当前浏览器。</p></div>
+          <button type="button" class="primary" data-add="promo">＋ 新增促销</button>
+        </div>
+        <div class="panel promo-layout">
+          <div>
+            <div class="month-tools">
+              <h3 id="promoMonth" aria-live="polite"></h3>
+              <button type="button" id="prevPromoMonth" aria-label="上个月">‹</button>
+              <button type="button" id="currentPromoMonth">本月</button>
+              <button type="button" id="nextPromoMonth" aria-label="下个月">›</button>
+            </div>
+            <div class="promo-days" id="promoDays"></div>
+          </div>
+          <div class="promo-list"><h3>本月促销 <span id="promoCount"></span></h3><div id="promoItems"></div></div>
+        </div>
+      </section>
+      <section id="popSection" class="section ops">
+        <div class="section-head">
+          <div><p class="eyebrow">10 / IN-STORE DISPLAY</p><h2>POP 动作</h2><p>跟进门店陈列位置、物料和执行进度。记录仅保存在当前浏览器。</p></div>
+          <button type="button" class="primary" data-add="pop">＋ 新增 POP 动作</button>
+        </div>
+        <div class="panel table-panel"><div class="table-wrap"><table aria-label="POP 动作明细">
+          <thead><tr><th>门店 / 区域</th><th>POP 位置</th><th>执行内容</th><th>计划日期</th><th>进度</th><th>操作</th></tr></thead>
+          <tbody id="popItems"></tbody>
+        </table></div><p class="ops-empty" id="popEmpty">暂无 POP 动作，待补充</p></div>
+      </section>
+      <section id="marketingSection" class="section ops">
+        <div class="section-head">
+          <div><p class="eyebrow">11 / MARKETING EVENTS</p><h2>市场活动</h2><p>记录活动时间、覆盖门店、活动形式及参与产品。记录仅保存在当前浏览器。</p></div>
+          <button type="button" class="primary" data-add="marketing">＋ 新增市场活动</button>
+        </div>
+        <div class="panel table-panel"><div class="table-wrap"><table aria-label="市场活动明细">
+          <thead><tr><th>活动名称</th><th>活动时间</th><th>门店 / 区域</th><th>活动形式</th><th>参与产品</th><th>进度</th><th>操作</th></tr></thead>
+          <tbody id="marketingItems"></tbody>
+        </table></div><p class="ops-empty" id="marketingEmpty">暂无市场活动，待补充</p></div>
+      </section>
+      <dialog id="opsDialog" aria-labelledby="opsTitle">
+        <form id="opsForm">
+          <h2 id="opsTitle"></h2>
+          <p class="muted">仅保存在当前设备的此浏览器中，不同步到 Google 表。清除网站数据会删除记录。</p>
+          <div id="opsFields"></div>
+          <p id="opsError" role="alert" hidden></p>
+          <div class="ops-actions">
+            <button type="button" id="opsDelete">删除</button>
+            <button type="button" id="opsCancel">取消</button>
+            <button type="submit" class="primary">保存到本机</button>
+          </div>
+        </form>
+      </dialog>
+      <footer><span>SHOKZ / MICRO CENTER</span><span>销售分析 · 渠道运营</span><a href="#activeChannelSection">回到销售概览 ↑</a></footer>
     </main>
   </div>
 </body>

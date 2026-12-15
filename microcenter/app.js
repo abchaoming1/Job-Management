@@ -303,8 +303,28 @@
     const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map(line => line.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `Micro-Center-${state.year}-${state.level}-annual.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) document.querySelectorAll(".nav-link").forEach(a => { const active = a.hash === `#${entry.target.id}`; a.classList.toggle("active", active); if (active) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }); }, { rootMargin: "-5% 0px -80% 0px" });
-  document.querySelectorAll("main>.section").forEach(section => observer.observe(section));
+  const sections = [...document.querySelectorAll("main>.section")];
+  const links = [...document.querySelectorAll(".nav-link")];
+  let currentSection;
+  function updateNavigation() {
+    // Short sections share the last viewport. Honor the requested anchor there.
+    const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const target = sections.find(section => "#" + section.id === location.hash);
+    const active = bottom
+      ? (target && target.getBoundingClientRect().top >= -2 ? target : sections.at(-1))
+      : sections.findLast(section => section.getBoundingClientRect().top <= Math.max(60, innerHeight * .16)) || sections[0];
+    if (currentSection === active) return;
+    currentSection = active;
+    for (const link of links) {
+      const current = link.hash === "#" + active.id;
+      link.classList.toggle("active", current);
+      if (current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("scroll", updateNavigation, { passive: true });
+  window.addEventListener("hashchange", updateNavigation);
+  new ResizeObserver(updateNavigation).observe(document.querySelector("main"));
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { /* A previous invalid cache is ignored. */ }
   const snapshots = [cached, window.MC_DATA].filter(validSnapshot).sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt));

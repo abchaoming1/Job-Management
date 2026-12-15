@@ -10,7 +10,7 @@
 
   // Read cached numeric/formula values from the original workbook. Display formats
   // and Google Visualization's majority-column typing never alter these cells.
-  async function readWorkbook(buffer) {
+  async function readGrid(buffer, sheetName, width = 8) {
     const zip = await JSZip.loadAsync(buffer);
     const read = async path => {
       const entry = zip.file(path);
@@ -21,8 +21,8 @@
       read("xl/workbook.xml"), read("xl/_rels/workbook.xml.rels"),
       zip.file("xl/sharedStrings.xml") ? read("xl/sharedStrings.xml") : null,
     ]);
-    const sheet = nodes(workbook, "sheet").find(s => s.getAttribute("name") === MC.SOURCE.sheetName);
-    if (!sheet) throw new Error(`找不到原表工作表「${MC.SOURCE.sheetName}」。`);
+    const sheet = nodes(workbook, "sheet").find(s => s.getAttribute("name") === sheetName);
+    if (!sheet) throw new Error(`找不到原表工作表「${sheetName}」。`);
     const rid = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const target = nodes(relationships, "Relationship").find(r => r.getAttribute("Id") === rid)?.getAttribute("Target");
     if (!target) throw new Error("原表工作表引用无效。");
@@ -30,26 +30,32 @@
     const strings = shared ? nodes(shared, "si").map(si => nodes(si, "t").map(t => t.textContent).join("")) : [];
     const doc = await read(path);
     const grid = nodes(doc, "row").map(row => {
-      const cells = Array(8).fill(null);
+      const cells = Array(width).fill(null);
       for (const cell of nodes(row, "c")) {
         const col = cell.getAttribute("r")?.match(/^([A-Z]+)/)?.[1];
-        if (!col || !/^[A-H]$/.test(col)) continue;
+        if (!col || col.length !== 1 || col.charCodeAt(0) - 65 >= width) continue;
         const value = first(cell, "v")?.textContent ?? null, type = cell.getAttribute("t");
         cells[col.charCodeAt(0) - 65] = type === "s" ? strings[Number(value)] : type === "inlineStr" ? nodes(cell, "t").map(t => t.textContent).join("") : value;
       }
       return { sourceRow: Number(row.getAttribute("r")), cells };
     });
-    return MC.normalizeRows(grid);
+    return { grid, merges: nodes(doc, "mergeCell").map(cell => cell.getAttribute("ref")) };
   }
-  async function fetchRecords() {
+  async function readWorkbook(buffer) {
+    return MC.normalizeRows((await readGrid(buffer, MC.SOURCE.sheetName)).grid);
+  }
+  async function download(exportUrl) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(`${MC.SOURCE.exportUrl}&_=${Date.now()}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(`${exportUrl}&_=${Date.now()}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error(`Google Sheet 返回 HTTP ${response.status}`);
-      const records = await readWorkbook(await response.arrayBuffer());
-      return { schema: 2, source: MC.SOURCE, fetchedAt: new Date().toISOString(), records };
+      return await response.arrayBuffer();
     } finally { clearTimeout(timer); }
   }
-  window.MC_SOURCE = { readWorkbook, fetchRecords };
+  async function fetchRecords() {
+    const records = await readWorkbook(await download(MC.SOURCE.exportUrl));
+    return { schema: 2, source: MC.SOURCE, fetchedAt: new Date().toISOString(), records };
+  }
+  window.MC_SOURCE = { readWorkbook, fetchRecords, readGrid, download };
 })();

@@ -245,6 +245,7 @@
   function setStatus(kind, text) { $("sourceStatus").className = `status ${kind}`; $("sourceStatus").textContent = text; }
   async function sync() {
     if (state.syncing) return;
+    document.dispatchEvent(new Event("mc:refresh"));
     state.syncing = true; $("refreshData").disabled = true; $("refreshData").textContent = "同步中…";
     setStatus("loading", "正在同步原表");
     try {

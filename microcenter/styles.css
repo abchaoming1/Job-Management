@@ -35,9 +35,11 @@
 .promo-days .weekday{color:var(--muted);font-size:11px;padding-bottom:4px}
 .promo-days time{padding:8px 0;background:#f6f6f0;border-radius:6px}
 .promo-days time:nth-child(7n),.promo-days time:nth-child(7n-1){color:var(--muted)}
-.promo-days time.on-promo{background:var(--teal-soft);color:var(--teal-dark);box-shadow:inset 0 -3px var(--teal);font-weight:700}
-.promo-days time[aria-current]{background:var(--teal);color:white;box-shadow:none}
-.promo-days time.on-promo[aria-current]{box-shadow:inset 0 -3px #ebb361}
+.promo-days button{border:0;min-height:0;padding:8px 0;border-radius:6px;font-size:inherit}
+.promo-days .on-promo{background:var(--teal-soft);color:var(--teal-dark);box-shadow:inset 0 -3px var(--teal);font-weight:700}
+.promo-days :is(time,button)[aria-current]{box-shadow:inset 0 0 0 2px #bd7523}
+.promo-days button:is(:hover,[aria-pressed=true]){background:var(--teal);color:white}
+.promo-filter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 15px;min-height:46px;color:var(--teal-dark);font-size:12px}
 .promo-list{padding:18px;background:#f4f6f0;border-radius:12px;min-width:0}
 .promo-list h3{display:flex;align-items:center;justify-content:space-between}
 #promoCount{color:var(--teal);font-size:12px}
@@ -45,6 +47,13 @@
 #promoItems .ops-empty{padding-block:85px}
 .promo-item{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
 .promo-item p{font-size:12px;margin:4px 0}
+.promo-range{display:inline-block;margin-left:12px;color:var(--teal-dark);font-variant-numeric:tabular-nums;font-size:12px}
+#promoStatus{margin:0 0 14px;color:var(--teal-dark)}
+#promoStatus.sync-warning{color:var(--amber)}
+#promoDetail{margin-top:16px}
+#promoDetail :is(td,th){white-space:nowrap;min-width:auto;max-width:none}
+#promoDetail :is(td,th):nth-child(n+5){text-align:right}
+#promoDetail td:nth-child(6),#promoDetail td:last-child{font-weight:600;color:var(--teal-dark)}
 #opsDialog{width:min(460px,94vw);border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--paper);color:var(--ink)}
 #opsDialog::backdrop{background:#17203366}
 #opsDialog .muted{margin:10px 0 18px}

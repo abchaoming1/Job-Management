@@ -8,13 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261215-2" />
+  <link rel="stylesheet" href="./styles.css?v=20261215-4" />
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./data-core.js?v=20261215-1"></script>
-  <script defer src="./data-source.js?v=20260910-1"></script>
+  <script defer src="./data-source.js?v=20261215-4"></script>
   <script defer src="./data.js?v=20261215-1"></script>
-  <script defer src="./app.js?v=20261215-2"></script>
-  <script defer src="./operations.js?v=20261215-3"></script>
+  <script defer src="./promotions.js?v=20261215-4"></script>
+  <script defer src="./operations.js?v=20261215-4"></script>
+  <script defer src="./app.js?v=20261215-4"></script>
 </head>
 <body>
   <a class="skip-link" href="#activeChannelSection">跳到销售概览</a>
@@ -103,9 +104,10 @@
       </section>
       <section id="promoSection" class="section ops">
         <div class="section-head">
-          <div><p class="eyebrow">09 / PROMOTION CALENDAR</p><h2>促销日历</h2><p>按月查看促销档期、参与 SKU 和优惠方案。记录仅保存在当前浏览器。</p></div>
-          <button type="button" class="primary" data-add="promo">＋ 新增促销</button>
+          <div><p class="eyebrow">09 / PROMOTION CALENDAR</p><h2>促销日历</h2><p>与 Amazon 同步的统一促销日历 · 按原表年份与活动档期展示 · 价格单位 USD</p></div>
+          <div class="header-actions"><button type="button" id="refreshPromos">刷新促销</button><a class="button" id="promoLink" target="_blank" rel="noopener noreferrer">打开促销原表 ↗</a></div>
         </div>
+        <p id="promoStatus" class="muted" role="status">正在读取促销原表…</p>
         <div class="panel promo-layout">
           <div>
             <div class="month-tools">
@@ -116,8 +118,15 @@
             </div>
             <div class="promo-days" id="promoDays"></div>
           </div>
-          <div class="promo-list"><h3>本月促销 <span id="promoCount"></span></h3><div id="promoItems"></div></div>
+          <div class="promo-list"><h3>月度档期 <span id="promoCount"></span></h3><div id="promoItems"></div></div>
         </div>
+        <article class="panel table-panel" id="promoDetail" hidden>
+          <div class="promo-filter"><span id="promoFilter" aria-live="polite"></span><button class="text-button" type="button" id="clearPromoDay" hidden>查看全月</button></div>
+          <div class="table-wrap"><table aria-label="本月 SKU 促销价格">
+            <thead><tr><th>活动</th><th>起止日期</th><th>产品</th><th>SKU</th><th>折前价</th><th>折后价</th><th>优惠金额</th><th>折扣力度</th></tr></thead>
+            <tbody id="promoRows"></tbody>
+          </table></div>
+        </article>
       </section>
       <section id="popSection" class="section ops">
         <div class="section-head">

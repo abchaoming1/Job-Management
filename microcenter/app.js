@@ -7,7 +7,17 @@
   const pct = v => v === null || !Number.isFinite(v) ? "—" : `${v > 0 ? "+" : ""}${num(v * 100, 1)}%`;
   const share = v => v === null || !Number.isFinite(v) ? "—" : `${num(v * 100, 1)}%`;
   const delta = v => `<span class="${v === null ? "neutral" : v >= 0 ? "positive" : "negative"}">${pct(v)}</span>`;
-  const CACHE_KEY = "mc-workbook-snapshot-v2";
+  const CACHE_KEY = "mc-workbook-snapshot-v3";
+  const modelLabel = r => !r.model || r.model.startsWith("#") ? r.baseSku + "（SKU 前缀）" : r.model;
+  const models = items => esc([...new Set(items.map(modelLabel))].join("、"));
+  function priceCell(items) {
+    const prices = MC.prices(items);
+    if (!prices.length) return "—";
+    return prices.map(p => {
+      const label = p.price === null ? "未填" : money(p.price, 2);
+      return prices.length === 1 ? label : label + " × " + (p.qtyComplete ? num(p.qty) : "—");
+    }).join("<br>");
+  }
   const SYNC_INTERVAL_MS = 60 * 60 * 1000;
   let nextSyncAt = 0, syncTimer;
   const CURRENT_YEAR = new Date().getFullYear();
@@ -133,8 +143,8 @@
   function renderPreviousMonthSku() {
     const year = state.year - 1, items = rows(year, state.priorMonth), t = MC.total(items), products = MC.byProduct(items);
     $("previousSkuSummary").textContent = `${year} 年 ${state.priorMonth} 月 · 每个 SKU 明细（${products.length} 个）`;
-    $("previousSkuBody").innerHTML = products.map(p => `<tr><td>${esc(p.key)}</td><td>${esc(p.key.split("-")[0])}</td><td>${amount(p, "qty")}</td><td>${amount(p, "revenue", 2)}</td><td>${money(asp(items.filter(r => r.sku === p.key)), 2)}</td><td>${t.revenueComplete && p.revenueComplete ? share(t.revenue ? p.revenue / t.revenue : null) : "—"}</td></tr>`).join("") || empty(6, "该月原表暂无 MC 数据");
-    $("previousSkuFoot").innerHTML = `<tr><td>${year} 年 ${state.priorMonth} 月合计</td><td>${products.length} 个 SKU</td><td>${amount(t, "qty")}</td><td>${amount(t, "revenue", 2)}</td><td>${money(asp(items), 2)}</td><td>${t.revenueComplete && t.revenue ? "100.0%" : "—"}</td></tr>`;
+    $("previousSkuBody").innerHTML = products.map(p => `<tr><td>${esc(p.key)}</td><td>${models(p.items)}</td><td>${amount(p, "qty")}</td><td>${priceCell(p.items)}</td><td>${amount(p, "revenue", 2)}</td><td>${money(asp(p.items), 2)}</td><td>${t.revenueComplete && p.revenueComplete ? share(t.revenue ? p.revenue / t.revenue : null) : "—"}</td></tr>`).join("") || empty(7, "该月原表暂无 MC 数据");
+    $("previousSkuFoot").innerHTML = `<tr><td>${year} 年 ${state.priorMonth} 月合计</td><td>${products.length} 个 SKU</td><td>${amount(t, "qty")}</td><td>—</td><td>${amount(t, "revenue", 2)}</td><td>${money(asp(items), 2)}</td><td>${t.revenueComplete && t.revenue ? "100.0%" : "—"}</td></tr>`;
   }
 
   function renderMonthly() {
@@ -151,12 +161,12 @@
 
   function renderMonthSku() {
     const items = rows(state.year, state.month), t = MC.total(items);
-    const products = MC.byProduct(items), filtered = products.filter(p => p.key.toLowerCase().includes(state.monthSearch.toLowerCase()));
+    const products = MC.byProduct(items), filtered = products.filter(p => (p.key + " " + p.items.map(modelLabel).join(" ")).toLowerCase().includes(state.monthSearch.toLowerCase()));
     $("monthDetailTitle").textContent = `${state.year} 年 ${state.month} 月 SKU 明细`;
     $("monthMetrics").innerHTML = mini("本月营收", t.revenueKnown ? money(t.revenue, 2) : "—") + mini("本月销量", t.qtyKnown ? num(t.qty) : "—") + mini("本月完整 SKU", num(products.length)) + mini("本月平均单价", money(asp(items), 2));
-    $("monthSkuBody").innerHTML = filtered.map(p => `<tr><td><button class="text-button" data-sku="${esc(p.key)}" data-level="sku">${esc(p.key)}</button></td><td>${esc(p.key.split("-")[0])}</td><td>${amount(p, "qty")}</td><td>${amount(p, "revenue", 2)}</td><td>${t.revenueComplete && p.revenueComplete ? share(t.revenue ? p.revenue / t.revenue : null) : "—"}</td><td>${money(asp(items.filter(r => r.sku === p.key)), 2)}</td><td>${delta(monthGrowth(state.year, state.month, "qty", "yoy", p.key, "sku"))}</td><td>${delta(monthGrowth(state.year, state.month, "revenue", "yoy", p.key, "sku"))}</td></tr>`).join("") || empty(8, items.length ? undefined : "该月原表暂无 MC 数据");
+    $("monthSkuBody").innerHTML = filtered.map(p => `<tr><td><button class="text-button" data-sku="${esc(p.key)}" data-level="sku">${esc(p.key)}</button></td><td>${models(p.items)}</td><td>${amount(p, "qty")}</td><td>${priceCell(p.items)}</td><td>${amount(p, "revenue", 2)}</td><td>${t.revenueComplete && p.revenueComplete ? share(t.revenue ? p.revenue / t.revenue : null) : "—"}</td><td>${money(asp(p.items), 2)}</td><td>${delta(monthGrowth(state.year, state.month, "qty", "yoy", p.key, "sku"))}</td><td>${delta(monthGrowth(state.year, state.month, "revenue", "yoy", p.key, "sku"))}</td></tr>`).join("") || empty(9, items.length ? undefined : "该月原表暂无 MC 数据");
     const ft = MC.total(items.filter(r => filtered.some(p => p.key === r.sku)));
-    $("monthSkuFoot").innerHTML = `<tr><td>${state.monthSearch ? "筛选合计" : "当月合计"} · ${filtered.length} 个 SKU</td><td>—</td><td>${amount(ft, "qty")}</td><td>${amount(ft, "revenue", 2)}</td><td colspan="4">${state.monthSearch ? `全月营收 ${money(t.revenue, 2)}` : "同月同 SKU 的多行记录已合并"}</td></tr>`;
+    $("monthSkuFoot").innerHTML = `<tr><td>${state.monthSearch ? "筛选合计" : "当月合计"} · ${filtered.length} 个 SKU</td><td>—</td><td>${amount(ft, "qty")}</td><td>—</td><td>${amount(ft, "revenue", 2)}</td><td colspan="4">${state.monthSearch ? `全月营收 ${money(t.revenue, 2)}` : "同月同 SKU 的多行记录已合并"}</td></tr>`;
   }
 
   function renderMatrix() {
@@ -182,7 +192,7 @@
     const revenue = productValue(state.year, state.sku, months, "revenue"), qty = productValue(state.year, state.sku, months, "qty");
     $("skuMetrics").innerHTML = mini("所选 SKU", esc(state.sku || "—"), true) + mini("本年营收", money(revenue, 2)) + mini("本年销量", num(qty)) + mini("平均单价", money(asp(items), 2));
     chart("skuRevenueChart", "revenue", state.sku); chart("skuQtyChart", "qty", state.sku);
-    $("skuTrendBody").innerHTML = MC.MONTHS.map(m => { const q = monthValue(state.year, m, "qty", state.sku), v = monthValue(state.year, m, "revenue", state.sku); return `<tr><td>${state.year}-${String(m).padStart(2, "0")}</td><td>${num(q)}</td><td>${money(v, 2)}</td><td>${q > 0 && v !== null ? money(v / q, 2) : "—"}</td><td>${delta(monthGrowth(state.year, m, "qty", "mom", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "revenue", "mom", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "qty", "yoy", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "revenue", "yoy", state.sku))}</td></tr>`; }).join("");
+    $("skuTrendBody").innerHTML = MC.MONTHS.map(m => { const q = monthValue(state.year, m, "qty", state.sku), v = monthValue(state.year, m, "revenue", state.sku); return `<tr><td>${state.year}-${String(m).padStart(2, "0")}</td><td>${num(q)}</td><td>${priceCell(items.filter(r => r.month === m))}</td><td>${money(v, 2)}</td><td>${q > 0 && v !== null ? money(v / q, 2) : "—"}</td><td>${delta(monthGrowth(state.year, m, "qty", "mom", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "revenue", "mom", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "qty", "yoy", state.sku))}</td><td>${delta(monthGrowth(state.year, m, "revenue", "yoy", state.sku))}</td></tr>`; }).join("");
   }
 
   function renderSkuSummary() {
@@ -199,14 +209,14 @@
 
   function renderSource() {
     const a = selected();
-    const cells = [["数据来源", `<a href="${MC.SOURCE.url}" target="_blank" rel="noopener noreferrer">${MC.SOURCE.sheetName} ↗</a><br />渠道 MC · A:I 原始明细`], ["当前年份记录", `<strong>${num(a.rows)}</strong> 行<br />${state.year} 年 · 全表 MC ${records.length} 行`], ["营收录入覆盖", `<strong>${a.revenueMonths.length} / 12</strong> 月<br />${a.rows - a.revenueKnown} 行营收空缺`], ["数据读取时间", `${stamp(state.snapshot?.fetchedAt)}<br />${state.sourceKind === "live" ? "本次在线读取" : "保存的快照，非本次在线数据"}`]];
+    const cells = [["数据来源", `<a href="${MC.SOURCE.url}" target="_blank" rel="noopener noreferrer">${MC.SOURCE.sheetName} ↗</a><br />渠道 MC · A:I 原始明细<br />Price 已填 ${rows().filter(r => r.price != null).length} / ${a.rows} 行`], ["当前年份记录", `<strong>${num(a.rows)}</strong> 行<br />${state.year} 年 · 全表 MC ${records.length} 行`], ["营收录入覆盖", `<strong>${a.revenueMonths.length} / 12</strong> 月<br />${a.rows - a.revenueKnown} 行营收空缺`], ["数据读取时间", `${stamp(state.snapshot?.fetchedAt)}<br />${state.sourceKind === "live" ? "本次在线读取" : "保存的快照，非本次在线数据"}`]];
     $("auditGrid").innerHTML = cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     $("coverageGrid").innerHTML = a.months.map(m => `<div class="month-cover ${m.qtyComplete && m.revenueComplete ? "" : "incomplete"}">${m.month}月<small>${m.rows ? `${m.rows} 行` : "无记录"}</small><small>${m.revenueComplete ? "营收已录" : "营收未齐"}</small></div>`).join("");
     $("rawCount").textContent = `（${a.rows} 行）`;
     if ($("rawDetails").open) renderRaw();
   }
   function renderRaw() {
-    $("rawBody").innerHTML = rows().map(r => `<tr data-source-row="${r.sourceRow}" data-qty="${r.qty ?? ""}" data-revenue="${r.revenue ?? ""}"><td><a class="source-row-link" href="${MC.SOURCE.url}&range=A${r.sourceRow}:H${r.sourceRow}" target="_blank" rel="noopener noreferrer">${r.sourceRow} ↗</a></td><td>${r.year}</td><td>${r.month}</td><td>MC</td><td>${esc(r.sku)}</td><td>${esc(r.model?.startsWith("#") ? `${r.baseSku}（SKU 前缀）` : r.model || "—")}</td><td>${num(r.qty)}</td><td title="底层数值 ${r.revenue ?? "空缺"}">${money(r.revenue, 6)}</td></tr>`).join("");
+    $("rawBody").innerHTML = rows().map(r => `<tr data-source-row="${r.sourceRow}" data-qty="${r.qty ?? ""}" data-revenue="${r.revenue ?? ""}"><td><a class="source-row-link" href="${MC.SOURCE.url}&range=A${r.sourceRow}:I${r.sourceRow}" target="_blank" rel="noopener noreferrer">${r.sourceRow} ↗</a></td><td>${esc(r.period || "—")}</td><td>${r.year}</td><td>${r.month}</td><td>MC</td><td>${esc(modelLabel(r))}</td><td>${esc(r.sku)}</td><td>${num(r.qty)}</td><td title="底层数值 ${r.price ?? "空缺"}">${money(r.price, 2)}</td><td title="底层数值 ${r.revenue ?? "空缺"}">${money(r.revenue, 6)}</td></tr>`).join("");
   }
 
   function selectProducts() {

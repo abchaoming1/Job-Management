@@ -28,7 +28,7 @@
   - 上年（2025）全年营收、销量、ASP、SKU 单独放在「上年对比」模块；另列两年相同月份的累计增减，不以今年累计直接对比去年全年
   - 「上年对比」直接列出上年 1–12 月销量、营收、ASP、营收占比与 SKU 数；点击月份查看上年当月逐 SKU 明细，不改变今年主看板
   - 打开页面时立即同步，页面可见时每 60 分钟同步。后台停留超过下次同步时间时，回到页面自动补同步，也可以手动刷新
-  - 从 [Micro Center Sales Data](https://docs.google.com/spreadsheets/d/1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs/edit?gid=0#gid=0) 的 Sheet1 A:H 读取 XLSX 底层数值和公式缓存值，仅保留渠道 MC。原表 Model 报错时明细用 SKU 前缀代显并标注
+  - 从 [Micro Center Sales Data](https://docs.google.com/spreadsheets/d/1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs/edit?gid=0#gid=0) 的 Sales Data 按表头读取 Y&M、年份、月份、渠道、Model、SKU、QTY、Price 和 REV，仅保留 MC。Price 分价位展示，营收直接汇总 REV，ASP 按配对的营收与销量加权计算。Model 缺失或报错时标注 SKU 前缀
   - 原表每行只读取一次，同月同 SKU 多行逐行累加；原始行号可回到 Google Sheet 核对
   - QTY / REV 分别核对每月完整性，空白与零分开；同比按两年相同月份计算
   - 支持完整 SKU / 基础 SKU、12 个月矩阵、单 SKU 趋势、年度汇总和 CSV 导出

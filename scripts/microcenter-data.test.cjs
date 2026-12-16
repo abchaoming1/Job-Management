@@ -5,6 +5,20 @@ const vm = require('node:vm');
 const MC = require('../microcenter/data-core.js');
 const header = { sourceRow: 1, cells: ['Y&M', '年份', '月份', '渠道', 'SKU', 'Model', 'QTY', 'REV'] };
 const row = (n, month, revenue, qty = 3, sku = 'S821-MN-BK-US', channel = 'MC') => ({ sourceRow: n, cells: ['', 2025, month, channel, sku, 'S820', qty, revenue] });
+test('Sales Data fields follow headers through reordering, insertions and extra spaces', () => {
+  const fields = ['渠道','月份','年份','备注','SKU',' Model ','Y&M','Qty','Extra','Price','REV'];
+  const line = [' MC ',8,2026,'','S821-MN-BK-US','S820','20268',3,'','$120.00','$358.50'];
+  const records = MC.normalizeRows([['title'],fields,line,['Other',...line.slice(1)]].map((cells,i)=>({sourceRow:i+1,cells})));
+  assert.equal(records.length,1);
+  assert.deepEqual(records[0],{sourceRow:3,year:2026,month:8,period:'20268',channel:'MC',sku:'S821-MN-BK-US',model:'S820',baseSku:'S821',qty:3,price:120,revenue:358.5});
+  assert.throws(()=>MC.normalizeRows([{sourceRow:1,cells:[...fields,' REV ']}]),/重复/);
+});
+test('existing prices are separate from missing values and do not replace missing REV', () => {
+  const fields = [...header.cells,'Price'];
+  const records = MC.normalizeRows([fields,...[0,77.97,77.97000000001,''].map(p=>[...row(2,1,null).cells,p])].map((cells,i)=>({sourceRow:i+1,cells})));
+  assert.deepEqual(MC.prices(records).map(p=>[p.price,p.qty]),[[77.97,6],[0,3],[null,3]]);
+  assert.equal(MC.total(records).revenueKnown,0);
+});
 test('currency strings, numeric precision, negative returns and true zero', () => {
   for (const [input, expected] of [['$1,234.56',1234.56],['-$12.30',-12.3],['($12.30)',-12.3],[' USD 42.50 ',42.5],[2504.880902,2504.880902],[0,0],['$0',0],['',null],[null,null],['#N/A',null],['—',null]]) assert.equal(MC.numeric(input),expected);
 });
@@ -47,6 +61,12 @@ test('source snapshot reconciles to independently audited XLSX totals', () => {
   const records=context.window.MC_DATA.records;
   assert.deepEqual([records[0].sourceRow,records.at(-1).sourceRow],[2,983]);
   assert.equal(records.length,982); assert.ok(records.every(r=>r.channel==='MC'));
+  assert.ok(records.every(r=>Number.isFinite(r.price) && r.period));
+  for(const sku of ['S610-ST-BK-US','S611-MN-BK-US']) {
+    const august = records.filter(r=>r.year===2026 && r.month===8 && r.sku===sku);
+    assert.deepEqual(MC.prices(august).map(p=>[p.price,p.qty]),[[77.97,100],[0,3]]);
+    assert.equal(MC.total(august).revenue,7797);
+  }
   const expected = {2024:[3411,309762.67],2025:[8605,876421.1339939003],2026:[7046,745143.6356496955]};
   for(const [year,[qty,rev]] of Object.entries(expected)) {
     const annual=MC.annual(records,Number(year)); assert.equal(annual.qty,qty); assert.ok(Math.abs(annual.revenue-rev)<1e-7);

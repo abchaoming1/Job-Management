@@ -42,7 +42,7 @@
     return { grid, merges: nodes(doc, "mergeCell").map(cell => cell.getAttribute("ref")) };
   }
   async function readWorkbook(buffer) {
-    return MC.normalizeRows((await readGrid(buffer, MC.SOURCE.sheetName, 9)).grid);
+    return MC.normalizeRows((await readGrid(buffer, MC.SOURCE.sheetName, 26)).grid);
   }
   async function download(exportUrl) {
     const controller = new AbortController();

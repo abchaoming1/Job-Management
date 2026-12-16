@@ -19,27 +19,39 @@
   }
 
   function normalizeRows(grid) {
-    const header = grid.find(({ cells }) => cells[1] === "年份" && cells[3] === "渠道");
-    const fields = ["SKU", "Model", "QTY", "REV"].map(name => header?.cells.indexOf(name) ?? -1);
-    if (fields.some(i => i < 0)) {
+    const labels = ["年份", "月份", "渠道", "SKU", "MODEL", "QTY", "REV"];
+    const normalizeLabel = v => String(v ?? "").trim().toUpperCase();
+    const header = grid.find(({ cells }) => {
+      const names = cells.map(normalizeLabel);
+      return labels.every(name => names.includes(name));
+    });
+    if (!header) {
       throw new Error("销售表列结构已变化，请检查年份、月份、渠道、SKU、Model、QTY、REV 列。");
     }
-    const [skuCol, modelCol, qtyCol, revCol] = fields;
+    const names = header.cells.map(normalizeLabel);
+    const [yearCol, monthCol, channelCol, skuCol, modelCol, qtyCol, revCol, priceCol, periodCol] =
+      [...labels, "PRICE", "Y&M"].map(name => {
+        if (names.indexOf(name) !== names.lastIndexOf(name)) throw new Error(`销售表列结构异常，${name} 列重复。`);
+        return names.indexOf(name);
+      });
     const records = [];
     for (const { sourceRow, cells } of grid) {
-      if (sourceRow <= header.sourceRow || String(cells[3] || "").trim() !== SOURCE.channel) continue;
-      const year = numeric(cells[1]), month = numeric(cells[2]);
+      if (sourceRow <= header.sourceRow || String(cells[channelCol] || "").trim().toUpperCase() !== SOURCE.channel) continue;
+      const year = numeric(cells[yearCol]), month = numeric(cells[monthCol]);
       if (!Number.isInteger(year) || year < 2000 || !Number.isInteger(month) || month < 1 || month > 12) {
         throw new Error(`原表第 ${sourceRow} 行的 MC 年份或月份无效。`);
       }
-      const qty = numeric(cells[qtyCol]), revenue = numeric(cells[revCol]);
+      const qty = numeric(cells[qtyCol]), revenue = numeric(cells[revCol]), price = numeric(cells[priceCol]);
       for (const [index, value, name] of [[qtyCol, qty, "QTY"], [revCol, revenue, "REV"]]) {
         if (cells[index] !== null && cells[index] !== undefined && String(cells[index]).trim() !== "" && value === null) {
           throw new Error(`原表第 ${sourceRow} 行的 ${name} 无法识别：${cells[index]}`);
         }
       }
       const sku = String(cells[skuCol] || "").trim() || "未归属调整";
-      records.push({ sourceRow, year, month, channel: SOURCE.channel, sku, baseSku: sku.split("-")[0], model: String(cells[modelCol] || "").trim(), qty, revenue });
+      const baseSku = sku.split("-")[0];
+      const model = String(cells[modelCol] || "").trim();
+      const period = String(cells[periodCol] ?? "").trim();
+      records.push({ sourceRow, period, year, month, channel: SOURCE.channel, sku, baseSku, model, qty, price, revenue });
     }
     if (!records.length) throw new Error("未读取到 MC 明细，已保留最近一次数据。");
     return records;
@@ -78,9 +90,14 @@
     return { value: growth(sum(current.months), sum(previous.months)), prior: sum(previous.months), months: valid };
   }
   function byProduct(rows, level = "sku") {
-    return [...group(rows, level)].map(([key, items]) => ({ key, ...total(items), skus: new Set(items.map(r => r.sku)).size })).sort((a, b) => b.revenue - a.revenue || b.qty - a.qty || a.key.localeCompare(b.key));
+    return [...group(rows, level)].map(([key, items]) => ({ key, ...total(items), items, skus: new Set(items.map(r => r.sku)).size })).sort((a, b) => b.revenue - a.revenue || b.qty - a.qty || a.key.localeCompare(b.key));
   }
-  const api = { SOURCE, MONTHS, numeric, normalizeRows, total, group, monthly, annual, growth, comparison, byProduct };
+  function prices(items) {
+    return [...group(items, r => r.price == null ? null : Math.round(r.price * 100) / 100)]
+      .map(([price, lines]) => ({ price, ...total(lines) }))
+      .sort((a,b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+  }
+  const api = { SOURCE, MONTHS, numeric, normalizeRows, total, group, monthly, annual, growth, comparison, byProduct, prices };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MC = api;
 })(typeof window !== "undefined" ? window : globalThis);

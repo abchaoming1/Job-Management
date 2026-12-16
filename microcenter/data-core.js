@@ -82,12 +82,26 @@
     return { year, ...total(rows), months, qtyMonths: months.filter(m => m.qtyComplete).map(m => m.month), revenueMonths: months.filter(m => m.revenueComplete).map(m => m.month), skuCount: new Set(rows.filter(r => r.qty !== 0 || r.revenue !== 0).map(r => r.sku)).size };
   }
   function growth(current, prior) { return Number.isFinite(current) && Number.isFinite(prior) && prior > 0 ? (current - prior) / prior : null; }
+  function compareMonths(current, previous, metric) {
+    const complete = metric + "Complete";
+    const months = current.filter(m => m[complete]).map(m => m.month);
+    const sum = list => list.filter(m => months.includes(m.month)).reduce((s, m) => s + m[metric], 0);
+    const prior = months.length && months.every(n => previous.some(m => m.month === n && m[complete])) ? sum(previous) : null;
+    return { value: growth(sum(current), prior), prior, months };
+  }
   function comparison(records, year, metric) {
-    const current = annual(records, year), previous = annual(records, year - 1);
-    const valid = current[`${metric}Months`];
-    if (!valid.length || valid.some(month => !previous[`${metric}Months`].includes(month))) return { value: null, prior: null, months: valid };
-    const sum = list => list.filter(m => valid.includes(m.month)).reduce((s, m) => s + m[metric], 0);
-    return { value: growth(sum(current.months), sum(previous.months)), prior: sum(previous.months), months: valid };
+    return compareMonths(monthly(records, year), monthly(records, year - 1), metric);
+  }
+  function quarters(current, previous = []) {
+    return [1, 2, 3, 4].map(q => {
+      const period = current.filter(m => Math.ceil(m.month / 3) === q && m.rows);
+      const summarize = metric => {
+        const known = period.filter(m => m[metric + "Known"]);
+        const total = known.length ? known.reduce((s, m) => s + m[metric], 0) : null;
+        return { total, ...compareMonths(period, previous, metric) };
+      };
+      return { q, recorded: period.map(m => m.month), revenue: summarize("revenue"), qty: summarize("qty") };
+    });
   }
   function byProduct(rows, level = "sku") {
     return [...group(rows, level)].map(([key, items]) => ({ key, ...total(items), items, skus: new Set(items.map(r => r.sku)).size })).sort((a, b) => b.revenue - a.revenue || b.qty - a.qty || a.key.localeCompare(b.key));
@@ -97,7 +111,7 @@
       .map(([price, lines]) => ({ price, ...total(lines) }))
       .sort((a,b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
   }
-  const api = { SOURCE, MONTHS, numeric, normalizeRows, total, group, monthly, annual, growth, comparison, byProduct, prices };
+  const api = { SOURCE, MONTHS, numeric, normalizeRows, total, group, monthly, annual, growth, comparison, quarters, byProduct, prices };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MC = api;
 })(typeof window !== "undefined" ? window : globalThis);

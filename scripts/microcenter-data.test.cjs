@@ -78,6 +78,32 @@ test('source snapshot reconciles to independently audited XLSX totals', () => {
   assert.equal(MC.annual(records,2025).skuCount,25);
   assert.ok(Math.abs(MC.comparison(records,2025,'revenue').value-1.8293310294423148)<1e-10);
 });
+test('quarter YoY uses only the same complete months for each metric', () => {
+  const current = MC.normalizeRows([header,row(2,10,120,6),row(3,11,60,3),row(4,11,null,1)]);
+  const prior = [{year:2024,month:10,revenue:100,qty:5},{year:2024,month:11,revenue:40,qty:3},{year:2024,month:12,revenue:500,qty:50}];
+  const [q1,,,q4] = MC.quarters(MC.monthly(current,2025),MC.monthly(prior,2024));
+  assert.equal(q1.revenue.total,null);
+  assert.equal(q1.qty.value,null);
+  assert.deepEqual(q4.recorded,[10,11]);
+  assert.deepEqual(q4.revenue,{total:180,prior:100,months:[10],value:0.2});
+  assert.deepEqual(q4.qty,{total:10,prior:8,months:[10,11],value:0.25});
+});
+test('quarter YoY preserves actual zeros and skips missing or zero prior values', () => {
+  const current = MC.monthly([{year:2026,month:2,qty:0,revenue:0}],2026);
+  const prior = MC.monthly([{year:2025,month:2,qty:2,revenue:0}],2025);
+  assert.equal(MC.quarters(current,prior)[0].qty.value,-1);
+  assert.equal(MC.quarters(current,prior)[0].revenue.value,null);
+  assert.equal(MC.quarters(current)[0].qty.value,null);
+});
+test('2026 snapshot quarter totals and YoY reconcile with source including Oct–Nov', () => {
+  const context={window:{}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../microcenter/data.js'),'utf8'),context);
+  const records=context.window.MC_DATA.records;
+  const quarters=MC.quarters(MC.monthly(records,2026),MC.monthly(records,2025));
+  assert.deepEqual(quarters.map(({revenue,qty})=>[Math.round(revenue.total),qty.total,+(100*revenue.value).toFixed(1),+(100*qty.value).toFixed(1)]),
+    [[167690,1643,-24.1,-22.8],[278444,2645,101.7,87.6],[181943,1712,-40.5,-42.9],[117066,1046,-5.1,-12.4]]);
+  assert.equal(quarters[3].qty.prior,1194);
+});
 test('previous-year reference retains all 12 months and monthly SKU totals', () => {
   const context={window:{}}; vm.runInNewContext(fs.readFileSync(require.resolve('../microcenter/data.js'),'utf8'),context);
   const records=context.window.MC_DATA.records;

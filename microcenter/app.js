@@ -108,9 +108,20 @@
     const top = MC.byProduct(rows())[0];
     $("conclusionTitle").textContent = revYoY.value === null ? `${state.year} 年${scope}营收 ${money(a.revenue)}` : `${scope}营收同比${revYoY.value >= 0 ? "增长" : "下降"} ${share(Math.abs(revYoY.value))}`;
     $("conclusionText").textContent = top && peak ? `${peak.month} 月营收最高，达 ${money(peak.revenue, 2)}，占${scope}营收 ${share(a.revenue ? peak.revenue / a.revenue : null)}。${top.key} 贡献 ${money(top.revenue, 2)}，占比 ${share(a.revenue ? top.revenue / a.revenue : null)}。${!complete ? "部分月份尚未录齐，以上为已录数据。" : ""}` : "暂无可汇总的原表记录。";
-    $("quarterGrid").innerHTML = [1, 2, 3, 4].map(q => {
-      const items = rows().filter(r => Math.ceil(r.month / 3) === q), t = MC.total(items), covered = a.revenueMonths.filter(m => Math.ceil(m / 3) === q).length;
-      return `<div class="quarter"><span>Q${q} · ${(q - 1) * 3 + 1}–${q * 3}月</span><strong>${t.revenueKnown ? money(t.revenue) : "—"}</strong><small>${t.qtyKnown ? num(t.qty) + " units" : "未录"}${covered < 3 ? ` · 营收 ${covered}/3 月` : ""}</small></div>`;
+    $("quarterBasis").textContent = `同比对照 ${state.year - 1} 年相同月份`;
+    $("quarterGrid").innerHTML = MC.quarters(a.months, yearTotals.get(state.year - 1)?.months).map(({q, recorded, revenue, qty}) => {
+      const period = months => months.length === 1 ? months[0] + " 月" : monthList(months);
+      const change = (metric, label, format) => {
+        const scope = metric.months.length !== recorded.length && metric.months.length ? period(metric.months) + " " : "";
+        const detail = metric.prior === null ? "无完整同期数据" : `${state.year - 1} 年 ${period(metric.months)} · ${label} ${format(metric.prior)}`;
+        return `<small class="quarter-change" title="${detail}">${scope}${label}同比 ${delta(metric.value)}</small>`;
+      };
+      const partial = [revenue, qty].some(m => m.months.length !== recorded.length);
+      return `<div class="quarter">
+        <span>Q${q} · ${recorded.length ? period(recorded) : "未录"}${partial ? " · 未录齐" : ""}</span>
+        <div class="quarter-line"><strong>${money(revenue.total)}</strong>${change(revenue, "营收", n => money(n, 2))}</div>
+        <div class="quarter-line"><small>${qty.total === null ? "—" : num(qty.total) + " 台"}</small>${change(qty, "销量", num)}</div>
+      </div>`;
     }).join("");
   }
 

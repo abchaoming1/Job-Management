@@ -8,15 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261216-1" />
+  <link rel="stylesheet" href="./styles.css?v=20261216-3" />
   <script defer src="./vendor/jszip.min.js"></script>
-  <script defer src="./data-core.js?v=20261216-2"></script>
+  <script defer src="./data-core.js?v=20261216-3"></script>
   <script defer src="./data-source.js?v=20261216-2"></script>
   <script defer src="./data.js?v=20261216-2"></script>
   <script defer src="./promotions.js?v=20261215-4"></script>
   <script defer src="./operations.js?v=20261215-4"></script>
   <script defer src="./returns.js?v=20261216-1"></script>
-  <script defer src="./app.js?v=20261216-2"></script>
+  <script defer src="./app.js?v=20261216-3"></script>
 </head>
 <body>
   <a class="skip-link" href="#activeChannelSection">跳到销售概览</a>
@@ -58,7 +58,7 @@
         <div class="annual-heading"><div><p class="eyebrow" id="overviewEyebrow">CURRENT YEAR / YEAR TO DATE</p><h2><span id="annualYear">—</span><span class="year-label" id="annualLabel">今年表现</span></h2></div><label class="year-control">分析年份<select id="yearSelect"><option>正在读取</option></select></label></div>
         <div class="period-line"><span id="annualPeriod">正在核对今年数据范围</span><span id="coverageBadge" class="coverage">等待核对</span><span>金额单位 USD</span></div>
         <div id="kpiGrid" class="kpi-grid"></div>
-        <div class="insight-grid"><article class="panel conclusion"><p class="eyebrow">核心结论</p><h3 id="conclusionTitle">正在汇总累计表现</h3><p id="conclusionText"></p></article><article class="panel quarter-panel"><div class="panel-head"><h3>季度表现</h3><span class="muted">营收 / 销量</span></div><div id="quarterGrid" class="quarter-grid"></div></article></div>
+        <div class="insight-grid"><article class="panel conclusion"><p class="eyebrow">核心结论</p><h3 id="conclusionTitle">正在汇总累计表现</h3><p id="conclusionText"></p></article><article class="panel quarter-panel"><div class="panel-head"><h3>季度表现</h3><span id="quarterBasis" class="muted"></span></div><div id="quarterGrid" class="quarter-grid"></div></article></div>
         <a class="comparison-jump" href="#previousYearSection">查看上年全年、每月与 SKU 明细 →</a>
       </section>
 

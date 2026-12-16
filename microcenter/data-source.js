@@ -42,7 +42,7 @@
     return { grid, merges: nodes(doc, "mergeCell").map(cell => cell.getAttribute("ref")) };
   }
   async function readWorkbook(buffer) {
-    return MC.normalizeRows((await readGrid(buffer, MC.SOURCE.sheetName)).grid);
+    return MC.normalizeRows((await readGrid(buffer, MC.SOURCE.sheetName, 9)).grid);
   }
   async function download(exportUrl) {
     const controller = new AbortController();
@@ -54,7 +54,9 @@
     } finally { clearTimeout(timer); }
   }
   async function fetchRecords() {
-    const records = await readWorkbook(await download(MC.SOURCE.exportUrl));
+    const buffer = await download(MC.SOURCE.exportUrl);
+    document.dispatchEvent(new CustomEvent("mc:workbook", { detail: buffer }));
+    const records = await readWorkbook(buffer);
     return { schema: 2, source: MC.SOURCE, fetchedAt: new Date().toISOString(), records };
   }
   window.MC_SOURCE = { readWorkbook, fetchRecords, readGrid, download };

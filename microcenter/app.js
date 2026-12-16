@@ -199,7 +199,7 @@
 
   function renderSource() {
     const a = selected();
-    const cells = [["数据来源", `<a href="${MC.SOURCE.url}" target="_blank" rel="noopener noreferrer">${MC.SOURCE.sheetName} ↗</a><br />渠道 MC · A:H 原始明细`], ["当前年份记录", `<strong>${num(a.rows)}</strong> 行<br />${state.year} 年 · 全表 MC ${records.length} 行`], ["营收录入覆盖", `<strong>${a.revenueMonths.length} / 12</strong> 月<br />${a.rows - a.revenueKnown} 行营收空缺`], ["数据读取时间", `${stamp(state.snapshot?.fetchedAt)}<br />${state.sourceKind === "live" ? "本次在线读取" : "保存的快照，非本次在线数据"}`]];
+    const cells = [["数据来源", `<a href="${MC.SOURCE.url}" target="_blank" rel="noopener noreferrer">${MC.SOURCE.sheetName} ↗</a><br />渠道 MC · A:I 原始明细`], ["当前年份记录", `<strong>${num(a.rows)}</strong> 行<br />${state.year} 年 · 全表 MC ${records.length} 行`], ["营收录入覆盖", `<strong>${a.revenueMonths.length} / 12</strong> 月<br />${a.rows - a.revenueKnown} 行营收空缺`], ["数据读取时间", `${stamp(state.snapshot?.fetchedAt)}<br />${state.sourceKind === "live" ? "本次在线读取" : "保存的快照，非本次在线数据"}`]];
     $("auditGrid").innerHTML = cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     $("coverageGrid").innerHTML = a.months.map(m => `<div class="month-cover ${m.qtyComplete && m.revenueComplete ? "" : "incomplete"}">${m.month}月<small>${m.rows ? `${m.rows} 行` : "无记录"}</small><small>${m.revenueComplete ? "营收已录" : "营收未齐"}</small></div>`).join("");
     $("rawCount").textContent = `（${a.rows} 行）`;
@@ -224,6 +224,7 @@
     $("monthSelect").innerHTML = MC.MONTHS.map(m => `<option value="${m}">${state.year} 年 ${m} 月${present.includes(m) ? "" : "（未录）"}</option>`).join("");
     $("monthSelect").value = state.month;
     selectProducts(); renderAnnual(); renderMonthly(); renderMonthSku(); renderMatrix(); renderSkuTrend(); renderSkuSummary(); renderPreviousYear(); renderSource();
+    document.dispatchEvent(new CustomEvent("mc:sales", { detail: { records, year: state.year, live: state.sourceKind === "live" } }));
   }
   function validSnapshot(snapshot) {
     return snapshot?.schema === 2 && snapshot.source?.sheetId === MC.SOURCE.sheetId && snapshot.source?.gid === MC.SOURCE.gid && Number.isFinite(Date.parse(snapshot.fetchedAt)) && Array.isArray(snapshot.records) && snapshot.records.length > 0 && snapshot.records.every(r => r.channel === "MC" && Number.isInteger(r.sourceRow) && Number.isInteger(r.year) && r.month >= 1 && r.month <= 12 && typeof r.sku === "string" && typeof r.baseSku === "string" && (r.qty === null || Number.isFinite(r.qty)) && (r.revenue === null || Number.isFinite(r.revenue)));
@@ -257,6 +258,7 @@
       $("syncError").hidden = true;
     } catch (error) {
       state.sourceKind = "cached";
+      document.dispatchEvent(new Event("mc:unavailable"));
       setStatus("cached", records.length ? "在线同步失败 · 显示快照" : "在线同步失败");
       $("sourceSummary").textContent = records.length ? `快照读取于 ${stamp(state.snapshot.fetchedAt)} · MC ${records.length} 行` : "暂无可用数据";
       $("syncError").hidden = false;

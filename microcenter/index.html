@@ -8,14 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261215-4" />
+  <link rel="stylesheet" href="./styles.css?v=20261216-1" />
   <script defer src="./vendor/jszip.min.js"></script>
-  <script defer src="./data-core.js?v=20261215-1"></script>
-  <script defer src="./data-source.js?v=20261215-4"></script>
-  <script defer src="./data.js?v=20261215-1"></script>
+  <script defer src="./data-core.js?v=20261216-1"></script>
+  <script defer src="./data-source.js?v=20261216-1"></script>
+  <script defer src="./data.js?v=20261216-1"></script>
   <script defer src="./promotions.js?v=20261215-4"></script>
   <script defer src="./operations.js?v=20261215-4"></script>
-  <script defer src="./app.js?v=20261215-4"></script>
+  <script defer src="./returns.js?v=20261216-1"></script>
+  <script defer src="./app.js?v=20261216-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#activeChannelSection">跳到销售概览</a>
@@ -32,6 +33,7 @@
         <a class="nav-link" href="#skuTrendSection"><span>05</span>单 SKU 趋势</a>
         <a class="nav-link" href="#skuSummarySection"><span>06</span>SKU 年度汇总</a>
         <a class="nav-link" href="#previousYearSection"><span>07</span>上年对比</a>
+        <a class="nav-link" href="#returnsSection"><span>↩</span>退货分析</a>
         <a class="nav-link" href="#sourceSection"><span>08</span>数据来源与核对</a>
       </nav>
       <nav aria-label="渠道运营">
@@ -98,6 +100,40 @@
         <article class="panel table-panel"><div class="panel-head padded"><h3>同口径累计对照</h3><span class="muted">不把今年累计与去年全年直接计算同比</span></div><div class="table-wrap"><table><caption class="sr-only">本年累计与上年相同月份对比</caption><thead><tr><th>指标</th><th>两年对比月份</th><th id="comparisonCurrentYear">本年累计</th><th id="comparisonPriorYear">上年同期</th><th>较上年增减</th><th>同比</th></tr></thead><tbody id="comparisonBody"></tbody></table></div><p class="table-note">按销量、营收各自已录齐的月份计算；任一对应的上年月份缺失时，不计算该指标同比。</p></article>
       </section>
 
+      <section id="returnsSection" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">MICRO CENTER / RETURNS</p><h2>退货分析</h2>
+            <p id="returnStatus" role="status">正在读取 Return Data…</p></div>
+          <div class="controls"><label>退货年度<select id="returnYear"></select></label>
+            <button type="button" id="returnRefresh">刷新数据</button>
+            <a id="returnLink" class="button" target="_blank" rel="noopener noreferrer">打开退货表 ↗</a></div>
+        </div>
+        <div id="returnReport" hidden>
+          <div id="returnKpis"></div>
+          <p id="returnInsight"></p>
+          <article class="panel table-panel">
+            <div class="return-head"><h3>月度退货与出货</h3><span class="muted">深色为申请量，浅色为已录实收量</span></div>
+            <div class="table-wrap"><table aria-label="月度退货与出货"><thead><tr>
+              <th>月份</th><th>申请 / 实收</th><th>申请量</th><th>申请金额</th><th>实收量</th><th>实收金额</th><th>实收已填行</th><th>出货量</th><th>申请量 / 出货量</th>
+            </tr></thead><tbody id="returnMonths"></tbody></table></div>
+            <p class="table-note">金额单位 USD，按退货表单价计算。申请量与同期 Sell-in 的比值用于观察退货规模，无法追溯至同批出货。空白不计入合计，0 表示已填零。</p>
+          </article>
+          <article class="panel table-panel">
+            <div class="return-head"><h3>SKU 退货排行</h3><div class="controls">
+              <label>统计范围<select id="returnMonth"></select></label>
+              <label>产品层级<select id="returnLevel"><option value="sku">完整 SKU</option><option value="model">基础 SKU</option></select></label>
+              <label>查找 SKU<input id="returnSearch" type="search" placeholder="输入型号或 SKU" /></label>
+            </div></div>
+            <div class="table-wrap return-scroll"><table aria-label="SKU 退货排行"><thead><tr>
+              <th>SKU</th><th>申请量</th><th>申请占比</th><th>申请金额</th><th>申请量 / 出货量</th><th>上年同期比值</th><th>实收量</th><th>实收金额</th><th>可核对差异</th><th>实收已填行</th>
+            </tr></thead><tbody id="returnProducts"></tbody></table></div>
+            <p class="table-note"><span id="returnScope"></span>差异只比较申请和实收均已填写的行，正数为多收，负数为少收。</p>
+          </article>
+          <details class="panel" id="returnExceptions"><summary id="returnIssues"></summary>
+            <div class="table-wrap return-scroll"><table aria-label="待核对退货"><thead><tr><th>退货表行号</th><th>日期</th><th>SKU</th><th>申请量</th><th>实收量</th><th>待核对字段</th></tr></thead><tbody id="returnCheck"></tbody></table></div>
+          </details>
+        </div>
+      </section>
       <section id="sourceSection" class="section">
         <div class="section-head"><div><p class="eyebrow">08 / SOURCE & RECONCILIATION</p><h2>数据来源与核对</h2><p>仅汇总原表渠道字段为 MC 的明细。同一 SKU 在同月的多行记录逐行累加。</p></div></div>
         <article class="panel"><dl class="source-grid" id="auditGrid"></dl><div id="coverageGrid" class="coverage-grid"></div><p class="table-note">营收使用原表 REV 的底层数值，不按显示值预先取整。同比按两年相同月份计算；上年无基数时显示 —。基础 SKU 使用完整 SKU 的首段，例如 S821-MN-BK-US → S821。</p><details id="rawDetails"><summary>查看所选年份原表明细 <span id="rawCount"></span></summary><div class="table-wrap raw-wrap"><table><caption class="sr-only">原表 MC 逐行明细</caption><thead><tr><th>原表行号</th><th>年份</th><th>月份</th><th>渠道</th><th>SKU</th><th>原表 Model</th><th>QTY</th><th>REV</th></tr></thead><tbody id="rawBody"></tbody></table></div></details></article>

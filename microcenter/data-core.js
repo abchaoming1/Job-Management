@@ -3,7 +3,7 @@
   const SOURCE = {
     sheetId: "1tetkgHxxY_2ci3O72AGX_yK2PRwfYQ5459p7LEmmvbs",
     gid: "0",
-    sheetName: "Sheet1",
+    sheetName: "Sales Data",
     channel: "MC",
   };
   SOURCE.url = `https://docs.google.com/spreadsheets/d/${SOURCE.sheetId}/edit?gid=${SOURCE.gid}#gid=${SOURCE.gid}`;
@@ -20,9 +20,11 @@
 
   function normalizeRows(grid) {
     const header = grid.find(({ cells }) => cells[1] === "年份" && cells[3] === "渠道");
-    if (!header || header.cells[4] !== "SKU" || header.cells[6] !== "QTY" || header.cells[7] !== "REV") {
-      throw new Error("原表 A:H 列结构已变化，未更新当前数据。请检查年份、月份、渠道、SKU、QTY、REV 列。");
+    const fields = ["SKU", "Model", "QTY", "REV"].map(name => header?.cells.indexOf(name) ?? -1);
+    if (fields.some(i => i < 0)) {
+      throw new Error("销售表列结构已变化，请检查年份、月份、渠道、SKU、Model、QTY、REV 列。");
     }
+    const [skuCol, modelCol, qtyCol, revCol] = fields;
     const records = [];
     for (const { sourceRow, cells } of grid) {
       if (sourceRow <= header.sourceRow || String(cells[3] || "").trim() !== SOURCE.channel) continue;
@@ -30,14 +32,14 @@
       if (!Number.isInteger(year) || year < 2000 || !Number.isInteger(month) || month < 1 || month > 12) {
         throw new Error(`原表第 ${sourceRow} 行的 MC 年份或月份无效。`);
       }
-      const qty = numeric(cells[6]), revenue = numeric(cells[7]);
-      for (const [index, value, name] of [[6, qty, "QTY"], [7, revenue, "REV"]]) {
+      const qty = numeric(cells[qtyCol]), revenue = numeric(cells[revCol]);
+      for (const [index, value, name] of [[qtyCol, qty, "QTY"], [revCol, revenue, "REV"]]) {
         if (cells[index] !== null && cells[index] !== undefined && String(cells[index]).trim() !== "" && value === null) {
           throw new Error(`原表第 ${sourceRow} 行的 ${name} 无法识别：${cells[index]}`);
         }
       }
-      const sku = String(cells[4] || "").trim() || "未归属调整";
-      records.push({ sourceRow, year, month, channel: SOURCE.channel, sku, baseSku: sku.split("-")[0], model: String(cells[5] || "").trim(), qty, revenue });
+      const sku = String(cells[skuCol] || "").trim() || "未归属调整";
+      records.push({ sourceRow, year, month, channel: SOURCE.channel, sku, baseSku: sku.split("-")[0], model: String(cells[modelCol] || "").trim(), qty, revenue });
     }
     if (!records.length) throw new Error("未读取到 MC 明细，已保留最近一次数据。");
     return records;
